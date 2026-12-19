@@ -1,0 +1,78 @@
+{% load static chat_tags %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Шумок{% endblock %}</title>
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('shumok-theme');
+        document.documentElement.dataset.theme = saved === 'light' ? 'light' : 'dark';
+      } catch (e) {
+        document.documentElement.dataset.theme = 'dark';
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="{% static 'chat/style.css' %}">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <a class="brand" href="{% url 'chat_list' %}">Шумок</a>
+      <a class="topbar-link" href="{% url 'about' %}">О нас</a>
+      <button type="button" class="theme-toggle" title="Сменить тему">🌙</button>
+    </div>
+    {% if user.is_authenticated %}
+    <div class="topbar-user">
+      <a class="notif-bell" id="notif-bell" href="{% url 'chat_list' %}" title="Уведомления">
+        🔔<span id="notif-badge" class="badge notif-badge" hidden>0</span>
+      </a>
+      <a class="profile-link" href="{% url 'profile' %}" title="Профиль">
+        {% avatar_url user as me_avatar %}
+        {% if me_avatar %}
+        <img class="avatar avatar-img" src="{{ me_avatar }}" alt="">
+        {% else %}
+        <span class="avatar">{{ user.username|slice:':1'|upper }}</span>
+        {% endif %}
+        <span class="username">{{ user.username }}</span>
+      </a>
+      <form method="post" action="{% url 'logout' %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-ghost">Выйти</button>
+      </form>
+    </div>
+    {% endif %}
+  </header>
+
+  {% if messages %}
+  <div class="flash">
+    {% for message in messages %}
+    <div class="flash-item">{{ message }}</div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <main class="page">
+    {% block content %}{% endblock %}
+  </main>
+
+  <div id="confirm-modal" class="modal-overlay" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+      <h3 id="confirm-title" class="modal-title">Подтверждение</h3>
+      <p id="confirm-text" class="modal-text"></p>
+      <div class="modal-actions">
+        <button type="button" id="confirm-cancel" class="btn">Отмена</button>
+        <button type="button" id="confirm-ok" class="btn btn-danger">Подтвердить</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="{% static 'chat/ui.js' %}"></script>
+  {% if user.is_authenticated %}
+  <div id="toasts" class="toasts"></div>
+  <script src="{% static 'chat/notifications.js' %}"></script>
+  {% endif %}
+</body>
+</html>

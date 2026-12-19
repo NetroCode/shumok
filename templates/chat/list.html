@@ -1,0 +1,196 @@
+{% extends 'base.html' %}
+{% load chat_tags %}
+{% block title %}Чаты — Шумок{% endblock %}
+{% block content %}
+<div class="container container-wide">
+  <div class="grid-3">
+    <section class="card">
+      <div class="tabs" role="tablist">
+        <button type="button" class="tab active" data-tab="private" role="tab">
+          Личные чаты
+          {% if unread_private %}<span class="badge">{{ unread_private }}</span>{% endif %}
+        </button>
+        <button type="button" class="tab" data-tab="groups" role="tab">
+          Группы
+          {% if unread_groups %}<span class="badge">{{ unread_groups }}</span>{% endif %}
+        </button>
+      </div>
+
+      <div class="search-box">
+        <input type="search" id="chat-search" placeholder="Поиск по чатам и группам..." autocomplete="off">
+      </div>
+
+      <div class="tab-panel" data-panel="private">
+        {% if private_chats %}
+        <ul class="chat-list" data-search-list="chats">
+          {% for item in private_chats %}
+          <li data-search="{{ item.title|lower }}">
+            <div class="chat-row">
+              <a class="chat-item" href="{% url 'chat_detail' item.chat.pk %}">
+                {% if item.peer %}{% avatar_url item.peer as peer_avatar %}{% endif %}
+                {% if peer_avatar %}
+                <img class="avatar avatar-img" src="{{ peer_avatar }}" alt="">
+                {% else %}
+                <span class="avatar">{{ item.title|slice:':1'|upper }}</span>
+                {% endif %}
+                <span class="chat-item-body">
+                  <span class="chat-item-top">
+                    <strong>{{ item.title }}</strong>
+                    {% if item.last %}<small class="muted">{{ item.last.created_at|date:'H:i' }}</small>{% endif %}
+                  </span>
+                  <span class="chat-item-preview muted">
+                    {% if item.last %}{{ item.last.author.username }}: {% if item.last.text %}{{ item.last.text|truncatechars:40 }}{% else %}📎 Вложение{% endif %}{% else %}Нет сообщений{% endif %}
+                  </span>
+                </span>
+                {% if item.unread %}<span class="badge">{{ item.unread }}</span>{% endif %}
+              </a>
+              <form method="post" action="{% url 'hide_chat' item.chat.pk %}" class="chat-hide-form"
+                    data-confirm-title="Удаление чата"
+                    data-confirm="Удалить чат «{{ item.title }}» из списка? У собеседника он сохранится."
+                    data-confirm-ok="Удалить">
+                {% csrf_token %}
+                <button class="msg-action chat-hide-btn" type="submit" title="Удалить чат из списка">✕</button>
+              </form>
+            </div>
+          </li>
+          {% endfor %}
+        </ul>
+        <p class="muted search-empty" data-search-empty="chats" hidden>Ничего не найдено.</p>
+        {% else %}
+        <p class="muted">Личных чатов пока нет. Начните диалог в колонке справа.</p>
+        {% endif %}
+      </div>
+
+      <div class="tab-panel" data-panel="groups" hidden>
+        {% if group_chats %}
+        <ul class="chat-list" data-search-list="chats">
+          {% for item in group_chats %}
+          <li data-search="{{ item.title|lower }}">
+            <div class="chat-row">
+              <a class="chat-item" href="{% url 'chat_detail' item.chat.pk %}">
+                {% if item.chat.avatar %}
+                <img class="avatar avatar-img" src="{{ item.chat.avatar.url }}" alt="">
+                {% else %}
+                <span class="avatar">{{ item.title|slice:':1'|upper }}</span>
+                {% endif %}
+                <span class="chat-item-body">
+                  <span class="chat-item-top">
+                    <strong>{{ item.title }}</strong>
+                    {% if item.last %}<small class="muted">{{ item.last.created_at|date:'H:i' }}</small>{% endif %}
+                  </span>
+                  <span class="chat-item-preview muted">
+                    {% if item.last %}{{ item.last.author.username }}: {% if item.last.text %}{{ item.last.text|truncatechars:40 }}{% else %}📎 Вложение{% endif %}{% else %}Нет сообщений{% endif %}
+                  </span>
+                </span>
+                {% if item.unread %}<span class="badge">{{ item.unread }}</span>{% endif %}
+              </a>
+              <form method="post" action="{% url 'leave_group' item.chat.pk %}" class="chat-hide-form"
+                    data-confirm-title="Выход из группы"
+                    data-confirm="Выйти из группы «{{ item.title }}»? Вы перестанете получать её сообщения."
+                    data-confirm-ok="Выйти">
+                {% csrf_token %}
+                <button class="msg-action chat-hide-btn" type="submit" title="Выйти из группы">✕</button>
+              </form>
+            </div>
+          </li>
+          {% endfor %}
+        </ul>
+        <p class="muted search-empty" data-search-empty="chats" hidden>Ничего не найдено.</p>
+        {% else %}
+        <p class="muted">Групп пока нет. Создайте группу в колонке посередине.</p>
+        {% endif %}
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Новая группа</h2>
+      {% if group_candidates %}
+      <form method="post" action="{% url 'create_group' %}" class="form">
+        {% csrf_token %}
+        <input type="text" name="name" placeholder="Название группы" maxlength="100" required>
+        <div class="search-box">
+          <input type="search" id="member-search" placeholder="Поиск участников..." autocomplete="off">
+        </div>
+        <div class="checks" data-search-list="members">
+          {% for u in group_candidates %}
+          <label class="check" data-search="{{ u.username|lower }}"><input type="checkbox" name="members" value="{{ u.pk }}"> {{ u.username }}</label>
+          {% endfor %}
+        </div>
+        <p class="muted search-empty" data-search-empty="members" hidden>Участники не найдены.</p>
+        <button class="btn btn-primary" type="submit">Создать группу</button>
+      </form>
+      <small class="muted">В группу можно добавить только пользователей из ваших чатов.</small>
+      {% else %}
+      <p class="muted">Пока нет собеседников — начните личный чат, и они появятся здесь.</p>
+      {% endif %}
+    </section>
+
+    <section class="card">
+      <h2>Написать пользователю</h2>
+      {% if users %}
+      <div class="search-box">
+        <input type="search" id="user-search" placeholder="Поиск пользователей..." autocomplete="off">
+      </div>
+      <ul class="user-list" data-search-list="users">
+        {% for u in users %}
+        <li data-search="{{ u.username|lower }}">
+          {% avatar_url u as user_avatar %}
+          {% if user_avatar %}
+          <img class="avatar avatar-img" src="{{ user_avatar }}" alt="">
+          {% else %}
+          <span class="avatar">{{ u.username|slice:':1'|upper }}</span>
+          {% endif %}
+          <span class="user-name">{{ u.username }}</span>
+          <form method="post" action="{% url 'start_private' u.pk %}">
+            {% csrf_token %}
+            <button class="btn btn-small" type="submit">Написать</button>
+          </form>
+        </li>
+        {% endfor %}
+      </ul>
+      <p class="muted search-empty" data-search-empty="users" hidden>Пользователи не найдены.</p>
+      {% else %}
+      <p class="muted">Других пользователей пока нет — зарегистрируйте ещё одного, чтобы начать переписку.</p>
+      {% endif %}
+    </section>
+  </div>
+</div>
+<script>
+  (function () {
+    const tabs = document.querySelectorAll('.tab');
+    const panels = document.querySelectorAll('.tab-panel');
+    tabs.forEach((tab) => {
+      tab.addEventListener('click', () => {
+        tabs.forEach((t) => t.classList.toggle('active', t === tab));
+        panels.forEach((p) => {
+          p.hidden = p.dataset.panel !== tab.dataset.tab;
+        });
+      });
+    });
+
+    function applyFilter(listKey, query) {
+      const needle = query.trim().toLowerCase();
+      let visibleCount = 0;
+      document.querySelectorAll('[data-search-list="' + listKey + '"] [data-search]').forEach((item) => {
+        const haystack = item.dataset.search || '';
+        const match = !needle || haystack.includes(needle);
+        item.hidden = !match;
+        if (match) visibleCount += 1;
+      });
+      document.querySelectorAll('[data-search-empty="' + listKey + '"]').forEach((empty) => {
+        empty.hidden = visibleCount > 0;
+      });
+    }
+
+    const bind = (inputId, listKey) => {
+      const input = document.getElementById(inputId);
+      if (!input) return;
+      input.addEventListener('input', () => applyFilter(listKey, input.value));
+    };
+
+    bind('chat-search', 'chats');
+    bind('user-search', 'users');
+    bind('member-search', 'members');
+  })();
+</script>
+{% endblock %}

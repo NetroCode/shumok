@@ -1,0 +1,62 @@
+# Blueprint для Render: https://render.com/docs/blueprint-spec
+# Создаёт веб-сервис и бесплатную PostgreSQL-базу.
+# Важно: на бесплатном плане файлы в /app/media не сохраняются при перезапуске
+# и передеплое (аватары и вложения пользователей). Для постоянного хранения
+# медиа подключите диск (платный план) — см. закомментированный блок disk ниже.
+
+databases:
+  - name: shumok-db
+    plan: free
+    databaseName: shumok
+    user: shumok
+
+services:
+  - type: web
+    name: shumok
+    runtime: python
+    plan: free
+    buildCommand: "pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py migrate --noinput"
+    startCommand: "waitress-serve --listen=0.0.0.0:$PORT --threads=8 config.wsgi:application"
+    healthCheckPath: /about/
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.13.14"
+      - key: DJANGO_DEBUG
+        value: "0"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      # Разрешаем домены *.onrender.com (на случай, если на этапе сборки
+      # RENDER_EXTERNAL_HOSTNAME ещё не передан).
+      - key: DJANGO_ALLOWED_HOSTS
+        value: ".onrender.com"
+      - key: DJANGO_SECURE_SSL_REDIRECT
+        value: "1"
+      - key: DJANGO_SESSION_COOKIE_SECURE
+        value: "1"
+      - key: DJANGO_CSRF_COOKIE_SECURE
+        value: "1"
+      - key: DJANGO_SECURE_HSTS_SECONDS
+        value: "0"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: shumok-db
+          property: connectionString
+      # Почта (необязательно; без неё письма не отправляются)
+      # - key: DJANGO_EMAIL_HOST
+      #   sync: false
+      # - key: DJANGO_EMAIL_PORT
+      #   value: "587"
+      # - key: DJANGO_EMAIL_HOST_USER
+      #   sync: false
+      # - key: DJANGO_EMAIL_HOST_PASSWORD
+      #   sync: false
+      # - key: DJANGO_EMAIL_USE_TLS
+      #   value: "1"
+    # Постоянный диск для медиа (требует платного плана):
+    # disk:
+    #   name: shumok-media
+    #   mountPath: /var/data
+    #   sizeGB: 1
+    # Тогда добавьте переменные:
+    # - key: DJANGO_MEDIA_ROOT
+    #   value: /var/data/media

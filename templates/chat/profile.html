@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% load chat_tags %}
+{% block title %}Профиль — Шумок{% endblock %}
+{% block content %}
+<div class="container auth-container">
+  <div class="card">
+    <h1>Профиль</h1>
+    <div class="profile-preview">
+      {% if profile.avatar %}
+      <img class="avatar avatar-xl avatar-img" src="{{ profile.avatar.url }}" alt="">
+      {% else %}
+      <span class="avatar avatar-xl">{{ user.username|slice:':1'|upper }}</span>
+      {% endif %}
+      <div>
+        <strong>{{ user.username }}</strong>
+        <div class="muted">Имя пользователя: {{ user.username|length }} / 50 символов</div>
+      </div>
+    </div>
+    <form method="post" enctype="multipart/form-data" class="form">
+      {% csrf_token %}
+      <label>{{ form.avatar.label }} {{ form.avatar }}</label>
+      {% for error in form.avatar.errors %}<div class="error">{{ error }}</div>{% endfor %}
+      <small class="muted">Изображение до 5 МБ. Старый аватар будет заменён.</small>
+      <button class="btn btn-primary" type="submit">Загрузить аватар</button>
+    </form>
+    <p class="muted"><a href="{% url 'chat_list' %}">← Вернуться к чатам</a></p>
+  </div>
+</div>
+{% endblock %}

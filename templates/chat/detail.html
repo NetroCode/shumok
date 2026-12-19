@@ -1,0 +1,194 @@
+{% extends 'base.html' %}
+{% load static chat_tags %}
+{% block title %}{{ title }} — Шумок{% endblock %}
+{% block content %}
+<div id="chat" class="chat-layout"
+     data-chat-id="{{ chat.pk }}"
+     data-user-id="{{ user.pk }}"
+     data-send-url="{% url 'send_message' chat.pk %}"
+     data-fetch-url="{% url 'fetch_messages' chat.pk %}"
+     data-edit-url="{% url 'edit_message' 0 %}"
+     data-delete-url="{% url 'delete_message' 0 %}">
+  <div class="chat-header">
+    <a href="{% url 'chat_list' %}" class="btn btn-ghost">← Чаты</a>
+    {% if chat.is_group %}
+      {% if chat.avatar %}
+      <img class="avatar avatar-img" src="{{ chat.avatar.url }}" alt="">
+      {% else %}
+      <span class="avatar">{{ title|slice:':1'|upper }}</span>
+      {% endif %}
+    {% else %}
+      {% if peer %}{% avatar_url peer as peer_avatar %}{% endif %}
+      {% if peer_avatar %}
+      <img class="avatar avatar-img" src="{{ peer_avatar }}" alt="">
+      {% else %}
+      <span class="avatar">{{ title|slice:':1'|upper }}</span>
+      {% endif %}
+    {% endif %}
+    <h2>{{ title }}</h2>
+    {% if chat.is_group %}<span class="muted">{{ chat.members.count }} участн.</span>{% endif %}
+    {% if chat.is_group %}
+    <form method="post" action="{% url 'leave_group' chat.pk %}" class="chat-hide-form header-hide-form"
+          data-confirm-title="Выход из группы"
+          data-confirm="Выйти из группы «{{ title }}»? Вы перестанете получать её сообщения."
+          data-confirm-ok="Выйти">
+      {% csrf_token %}
+      <button class="btn btn-small btn-danger" type="submit">Выйти из группы</button>
+    </form>
+    {% else %}
+    <form method="post" action="{% url 'hide_chat' chat.pk %}" class="chat-hide-form header-hide-form"
+          data-confirm-title="Удаление чата"
+          data-confirm="Удалить чат «{{ title }}» из списка? У собеседника он сохранится."
+          data-confirm-ok="Удалить">
+      {% csrf_token %}
+      <button class="btn btn-small btn-danger" type="submit">Удалить чат</button>
+    </form>
+    {% endif %}
+  </div>
+
+  {% if is_owner %}
+  <details class="group-manage">
+    <summary class="btn btn-small">⚙ Управление группой</summary>
+    <div class="group-manage-body">
+      <form method="post" action="{% url 'rename_group' chat.pk %}" class="manage-row">
+        {% csrf_token %}
+        <span class="manage-label">Название группы</span>
+        <input type="text" name="name" value="{{ title }}" maxlength="100" required class="manage-name-input">
+        <button class="btn btn-small btn-primary" type="submit">Сохранить</button>
+      </form>
+
+      <form method="post" action="{% url 'group_avatar' chat.pk %}" enctype="multipart/form-data" class="manage-row">
+        {% csrf_token %}
+        <span class="manage-label">Аватар группы</span>
+        <input type="file" name="avatar" accept="image/*" required>
+        <button class="btn btn-small btn-primary" type="submit">Загрузить</button>
+      </form>
+
+      <form method="post" action="{% url 'add_group_members' chat.pk %}" class="manage-row manage-row-column">
+        {% csrf_token %}
+        <span class="manage-label">Добавить участников</span>
+        {% if member_candidates %}
+        <input type="search" id="add-member-search" placeholder="Поиск пользователей..." autocomplete="off">
+        <div class="checks" id="add-member-list">
+          {% for u in member_candidates %}
+          <label class="check" data-search="{{ u.username|lower }}"><input type="checkbox" name="members" value="{{ u.pk }}"> {{ u.username }}</label>
+          {% endfor %}
+        </div>
+        <button class="btn btn-small btn-primary" type="submit">Добавить в группу</button>
+        {% else %}
+        <small class="muted">Некого добавить — все ваши собеседники уже в группе.</small>
+        {% endif %}
+      </form>
+
+      <div class="manage-row manage-row-column">
+        <span class="manage-label">Участники группы</span>
+        {% if group_members %}
+        <ul class="manage-members">
+          {% for u in group_members %}
+          <li>
+            {% avatar_url u as member_avatar %}
+            {% if member_avatar %}
+            <img class="avatar avatar-img" src="{{ member_avatar }}" alt="">
+            {% else %}
+            <span class="avatar">{{ u.username|slice:':1'|upper }}</span>
+            {% endif %}
+            <span class="user-name">{{ u.username }}</span>
+            <form method="post" action="{% url 'remove_group_member' chat.pk u.pk %}"
+                  data-confirm-title="Удаление участника"
+                  data-confirm="Удалить участника {{ u.username }} из группы?"
+                  data-confirm-ok="Удалить">
+              {% csrf_token %}
+              <button class="btn btn-small btn-danger" type="submit">Удалить</button>
+            </form>
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <small class="muted">В группе пока нет других участников.</small>
+        {% endif %}
+      </div>
+
+      <div class="manage-row">
+        <span class="manage-label">Удалить группу</span>
+        <form method="post" action="{% url 'delete_group' chat.pk %}"
+              data-confirm-title="Удаление группы"
+              data-confirm="Удалить группу «{{ title }}» вместе со всеми сообщениями и файлами? Это действие нельзя отменить."
+              data-confirm-ok="Удалить группу">
+          {% csrf_token %}
+          <button class="btn btn-small btn-danger" type="submit">Удалить группу</button>
+        </form>
+      </div>
+    </div>
+  </details>
+  {% endif %}
+
+  <div id="messages" class="messages">
+    {% for m in chat_messages %}
+    <div class="message {% if m.author_id == user.pk %}own{% else %}other{% endif %}" data-id="{{ m.pk }}">
+      {% if m.author_id != user.pk %}
+        {% avatar_url m.author as m_avatar %}
+        {% if m_avatar %}
+        <img class="msg-avatar" src="{{ m_avatar }}" alt="">
+        {% else %}
+        <span class="msg-avatar msg-avatar-letter">{{ m.author.username|slice:':1'|upper }}</span>
+        {% endif %}
+      {% endif %}
+      <div class="message-body">
+        <div class="message-meta">
+          {% if m.author_id != user.pk %}{{ m.author.username }} · {% endif %}{{ m.created_at|date:'H:i' }}{% if m.edited_at %} · изменено{% endif %}
+        </div>
+        <div class="bubble">
+          {% if m.text %}<div class="bubble-text">{{ m.text|linebreaksbr }}</div>{% endif %}
+          {% with atts=m.attachments.all %}
+          {% if atts %}
+          <div class="attachments">
+            {% for a in atts %}
+              {% if a.is_image %}
+              <a class="attachment-img-link" href="{{ a.file.url }}" target="_blank" rel="noopener">
+                <img class="attachment-img" src="{{ a.file.url }}" alt="{{ a }}">
+              </a>
+              {% else %}
+              <a class="attachment-file" href="{{ a.file.url }}" target="_blank" rel="noopener">📎 {{ a }}</a>
+              {% endif %}
+            {% endfor %}
+          </div>
+          {% endif %}
+          {% endwith %}
+        </div>
+        {% if m.author_id == user.pk %}
+        <div class="message-actions">
+          <button type="button" class="msg-action" data-action="edit" title="Редактировать">✎</button>
+          <button type="button" class="msg-action" data-action="delete" title="Удалить">🗑</button>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+    {% empty %}
+    <p class="muted empty-hint">Сообщений пока нет — напишите первым!</p>
+    {% endfor %}
+  </div>
+
+  <div id="file-preview" class="file-preview" hidden></div>
+
+  <form id="message-form" class="message-form" autocomplete="off" enctype="multipart/form-data">
+    {% csrf_token %}
+    <input type="file" id="file-input" multiple hidden>
+    <button type="button" id="attach-btn" class="btn attach-btn" title="Прикрепить файл">📎</button>
+    <textarea id="message-input" rows="1" placeholder="Напишите сообщение..." maxlength="4000"></textarea>
+    <button class="btn btn-primary" type="submit">Отправить</button>
+  </form>
+</div>
+<script src="{% static 'chat/chat.js' %}"></script>
+<script>
+  (function () {
+    const input = document.getElementById('add-member-search');
+    if (!input) return;
+    input.addEventListener('input', () => {
+      const needle = input.value.trim().toLowerCase();
+      document.querySelectorAll('#add-member-list [data-search]').forEach((el) => {
+        el.hidden = Boolean(needle) && !el.dataset.search.includes(needle);
+      });
+    });
+  })();
+</script>
+{% endblock %}

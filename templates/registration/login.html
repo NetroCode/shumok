@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% block title %}Вход — Шумок{% endblock %}
+{% block content %}
+<div class="container auth-container">
+  <div class="card">
+    <h1>Вход</h1>
+    {% if form.errors %}
+    <p class="error">Неверное имя пользователя или пароль.</p>
+    {% endif %}
+    <form method="post" class="form">
+      {% csrf_token %}
+      <label>Имя пользователя {{ form.username }}</label>
+      <label>Пароль {{ form.password }}</label>
+      <button class="btn btn-primary" type="submit">Войти</button>
+    </form>
+    <p class="muted">Нет аккаунта? <a href="{% url 'register' %}">Зарегистрироваться</a></p>
+  </div>
+</div>
+{% endblock %}

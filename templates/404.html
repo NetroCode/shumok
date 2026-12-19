@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block title %}404 — Страница не найдена — Шумок{% endblock %}
+{% block content %}
+<div class="container auth-container">
+  <div class="card notfound-card">
+    <div class="notfound-code">404</div>
+    <h1>Страница не найдена</h1>
+    <p class="muted">
+      Такой страницы нет, либо чат был удалён, либо у вас нет к нему доступа.
+    </p>
+    <div class="notfound-actions">
+      {% if user.is_authenticated %}
+      <a class="btn btn-primary" href="{% url 'chat_list' %}">← На главную</a>
+      {% else %}
+      <a class="btn btn-primary" href="{% url 'login' %}">Войти</a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
