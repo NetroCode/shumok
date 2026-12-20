@@ -5,12 +5,20 @@
   <div class="card">
     <h1>Вход</h1>
     {% if form.errors %}
-    <p class="error">Неверное имя пользователя или пароль.</p>
+      {% if form.username.errors or form.password.errors %}
+      <p class="error">Неверное имя пользователя или пароль.</p>
+      {% endif %}
+      {% for error in form.non_field_errors %}<p class="error">{{ error }}</p>{% endfor %}
     {% endif %}
     <form method="post" class="form">
       {% csrf_token %}
       <label>Имя пользователя {{ form.username }}</label>
       <label>Пароль {{ form.password }}</label>
+      <div class="captcha-field">
+        <span>{{ form.captcha.label }}</span>
+        {{ form.captcha }}
+        {% for error in form.captcha.errors %}<div class="error">{{ error }}</div>{% endfor %}
+      </div>
       <button class="btn btn-primary" type="submit">Войти</button>
     </form>
     <p class="muted">Нет аккаунта? <a href="{% url 'register' %}">Зарегистрироваться</a></p>

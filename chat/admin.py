@@ -17,7 +17,9 @@ class MessageAdmin(admin.ModelAdmin):
 
 @admin.register(Profile)
 class ProfileAdmin(admin.ModelAdmin):
-    list_display = ('id', 'user', 'avatar')
+    list_display = ('id', 'user', 'avatar', 'registration_ip')
+    search_fields = ('user__username', 'registration_ip')
+    readonly_fields = ('registration_ip',)
 
 
 @admin.register(Attachment)

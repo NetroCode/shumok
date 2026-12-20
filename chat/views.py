@@ -13,6 +13,7 @@ from django.views.decorators.http import require_POST
 
 from .forms import AvatarForm, RegisterForm
 from .models import Attachment, Chat, Message, Profile
+from .utils import get_client_ip
 
 BLOCKED_EXTENSIONS = {
     '.exe', '.bat', '.cmd', '.com', '.msi', '.scr', '.ps1', '.sh',
@@ -23,9 +24,15 @@ BLOCKED_EXTENSIONS = {
 def register(request):
     if request.user.is_authenticated:
         return redirect('chat_list')
-    form = RegisterForm(request.POST or None)
+    ip = get_client_ip(request)
+    form = RegisterForm(request.POST or None, ip=ip)
     if request.method == 'POST' and form.is_valid():
         user = form.save()
+        # Фиксируем IP регистрации для ограничения числа аккаунтов.
+        profile = getattr(user, 'profile', None)
+        if profile is not None:
+            profile.registration_ip = ip
+            profile.save(update_fields=['registration_ip'])
         login(request, user)
         return redirect('chat_list')
     return render(request, 'registration/register.html', {'form': form})

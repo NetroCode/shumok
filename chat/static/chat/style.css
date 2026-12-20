@@ -224,6 +224,11 @@ h2 { font-size: 1.1rem; }
 .form { display: flex; flex-direction: column; gap: 12px; }
 .form label { display: flex; flex-direction: column; gap: 6px; font-size: 0.9rem; color: var(--muted); }
 
+/* CAPTCHA */
+.captcha-field { display: flex; flex-direction: column; gap: 6px; font-size: 0.9rem; color: var(--muted); }
+.captcha-field img { width: 160px; height: 60px; border: 1px solid var(--border); border-radius: 8px; background: #fff; }
+.captcha-field input[type="text"] { max-width: 160px; }
+
 input[type="text"],
 input[type="password"],
 input[type="email"],

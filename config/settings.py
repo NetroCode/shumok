@@ -23,14 +23,16 @@ def _load_dotenv(path):
     """Минимальный загрузчик .env (KEY=VALUE), без внешних зависимостей."""
     if not path.is_file():
         return
-    for raw_line in path.read_text(encoding='utf-8').splitlines():
+    for raw_line in path.read_text(encoding='utf-8-sig').splitlines():
         line = raw_line.strip()
         if not line or line.startswith('#') or '=' not in line:
             continue
         key, value = line.split('=', 1)
         key = key.strip()
         value = value.strip().strip('"').strip("'")
-        os.environ.setdefault(key, value)
+        # Пустая переменная окружения не должна перекрывать значение из .env.
+        if not os.environ.get(key):
+            os.environ[key] = value
 
 
 _load_dotenv(BASE_DIR / '.env')
@@ -96,6 +98,7 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'captcha',
     'chat',
 ]
 
@@ -213,6 +216,17 @@ LOGOUT_REDIRECT_URL = 'login'
 # Media files (avatars, attachments)
 MEDIA_URL = '/media/'
 MEDIA_ROOT = Path(os.environ.get('DJANGO_MEDIA_ROOT') or (BASE_DIR / 'media'))
+
+# CAPTCHA (django-simple-captcha)
+CAPTCHA_LENGTH = int(os.environ.get('DJANGO_CAPTCHA_LENGTH', '4'))
+CAPTCHA_TIMEOUT = int(os.environ.get('DJANGO_CAPTCHA_TIMEOUT', '5'))  # минуты
+CAPTCHA_FONT_SIZE = int(os.environ.get('DJANGO_CAPTCHA_FONT_SIZE', '22'))
+CAPTCHA_IMAGE_SIZE = (160, 60)
+# Отладка: капча принимается, если ввести слово "passed".
+CAPTCHA_TEST_MODE = env_bool('DJANGO_CAPTCHA_TEST_MODE', False)
+
+# Ограничение на количество аккаунтов, зарегистрированных с одного IP
+MAX_ACCOUNTS_PER_IP = int(os.environ.get('DJANGO_MAX_ACCOUNTS_PER_IP', '10'))
 
 # Upload limits
 MAX_AVATAR_SIZE = 5 * 1024 * 1024          # 5 МБ

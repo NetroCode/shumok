@@ -13,6 +13,9 @@ class Profile(models.Model):
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='profile'
     )
     avatar = models.ImageField('аватар', upload_to='avatars/', blank=True, null=True)
+    registration_ip = models.GenericIPAddressField(
+        'IP регистрации', null=True, blank=True, editable=False
+    )
 
     class Meta:
         verbose_name = 'профиль'

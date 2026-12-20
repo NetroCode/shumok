@@ -6,10 +6,21 @@
     <h1>Регистрация</h1>
     <form method="post" class="form">
       {% csrf_token %}
+      {% if form.non_field_errors %}
+        {% for error in form.non_field_errors %}<div class="error">{{ error }}</div>{% endfor %}
+      {% endif %}
       {% for field in form %}
-      <label>{{ field.label }} {{ field }}</label>
-      {% if field.help_text %}<small class="muted">{{ field.help_text|safe }}</small>{% endif %}
-      {% for error in field.errors %}<div class="error">{{ error }}</div>{% endfor %}
+        {% if field.name == 'captcha' %}
+        <div class="captcha-field">
+          <span>{{ field.label }}</span>
+          {{ field }}
+          {% for error in field.errors %}<div class="error">{{ error }}</div>{% endfor %}
+        </div>
+        {% else %}
+        <label>{{ field.label }} {{ field }}</label>
+        {% if field.help_text %}<small class="muted">{{ field.help_text|safe }}</small>{% endif %}
+        {% for error in field.errors %}<div class="error">{{ error }}</div>{% endfor %}
+        {% endif %}
       {% endfor %}
       <button class="btn btn-primary" type="submit">Создать аккаунт</button>
     </form>
