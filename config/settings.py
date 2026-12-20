@@ -66,19 +66,25 @@ if not SECRET_KEY:
 
 ALLOWED_HOSTS = env_list('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1' if DEBUG else '')
 
-# Render автоматически передаёт внешний домен сервиса.
-RENDER_EXTERNAL_HOSTNAME = os.environ.get('RENDER_EXTERNAL_HOSTNAME', '').strip()
-if RENDER_EXTERNAL_HOSTNAME and RENDER_EXTERNAL_HOSTNAME not in ALLOWED_HOSTS:
-    ALLOWED_HOSTS.append(RENDER_EXTERNAL_HOSTNAME)
+# Облачные платформы (Render, Railway) автоматически передают внешний домен сервиса.
+_auto_hosts = []
+for _var in ('RENDER_EXTERNAL_HOSTNAME', 'RAILWAY_PUBLIC_DOMAIN'):
+    _host = os.environ.get(_var, '').strip()
+    if _host and _host not in _auto_hosts:
+        _auto_hosts.append(_host)
+
+for _host in _auto_hosts:
+    if _host not in ALLOWED_HOSTS:
+        ALLOWED_HOSTS.append(_host)
 
 if not DEBUG and not ALLOWED_HOSTS:
     raise ImproperlyConfigured('Не задан DJANGO_ALLOWED_HOSTS для продакшена.')
 
 CSRF_TRUSTED_ORIGINS = env_list('DJANGO_CSRF_TRUSTED_ORIGINS', '')
-if RENDER_EXTERNAL_HOSTNAME:
-    _render_origin = f'https://{RENDER_EXTERNAL_HOSTNAME}'
-    if _render_origin not in CSRF_TRUSTED_ORIGINS:
-        CSRF_TRUSTED_ORIGINS.append(_render_origin)
+for _host in _auto_hosts:
+    _origin = f'https://{_host}'
+    if _origin not in CSRF_TRUSTED_ORIGINS:
+        CSRF_TRUSTED_ORIGINS.append(_origin)
 
 
 # Application definition
