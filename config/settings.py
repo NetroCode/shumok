@@ -229,7 +229,7 @@ CAPTCHA_IMAGE_SIZE = (160, 60)
 CAPTCHA_TEST_MODE = env_bool('DJANGO_CAPTCHA_TEST_MODE', False)
 
 # Ограничение на количество аккаунтов, зарегистрированных с одного IP
-MAX_ACCOUNTS_PER_IP = int(os.environ.get('DJANGO_MAX_ACCOUNTS_PER_IP', '10'))
+MAX_ACCOUNTS_PER_IP = int(os.environ.get('DJANGO_MAX_ACCOUNTS_PER_IP', '7'))
 
 # Upload limits
 MAX_AVATAR_SIZE = 5 * 1024 * 1024          # 5 МБ
