@@ -13,7 +13,7 @@ from django.views.decorators.http import require_POST
 
 from .forms import AvatarForm, RegisterForm
 from .models import Attachment, Chat, Message, Profile
-from .utils import get_client_ip
+from .utils import check_upload_mime, get_client_ip
 
 BLOCKED_EXTENSIONS = {
     '.exe', '.bat', '.cmd', '.com', '.msi', '.scr', '.ps1', '.sh',
@@ -198,6 +198,9 @@ def send_message(request, pk):
         ext = os.path.splitext(upload.name)[1].lower()
         if ext in BLOCKED_EXTENSIONS:
             return JsonResponse({'error': f'Файлы типа {ext} запрещены'}, status=400)
+        mime_error = check_upload_mime(upload)
+        if mime_error:
+            return JsonResponse({'error': mime_error}, status=400)
         if upload.size > settings.MAX_ATTACHMENT_SIZE:
             limit_mb = settings.MAX_ATTACHMENT_SIZE // (1024 * 1024)
             return JsonResponse(
