@@ -6,6 +6,9 @@ from django.db.models.signals import post_save
 from django.dispatch import receiver
 
 IMAGE_EXTENSIONS = {'.png', '.jpg', '.jpeg', '.gif', '.webp', '.bmp'}
+AUDIO_EXTENSIONS = {
+    '.webm', '.ogg', '.oga', '.mp3', '.m4a', '.wav', '.aac', '.flac', '.opus',
+}
 
 
 class Profile(models.Model):
@@ -103,8 +106,16 @@ class Attachment(models.Model):
         verbose_name_plural = 'вложения'
 
     @property
+    def extension(self):
+        return os.path.splitext(self.file.name)[1].lower()
+
+    @property
     def is_image(self):
-        return os.path.splitext(self.file.name)[1].lower() in IMAGE_EXTENSIONS
+        return self.extension in IMAGE_EXTENSIONS
+
+    @property
+    def is_audio(self):
+        return self.extension in AUDIO_EXTENSIONS
 
     def __str__(self):
         return os.path.basename(self.file.name)

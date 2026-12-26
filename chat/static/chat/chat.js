@@ -16,6 +16,7 @@
   const filePreview = document.getElementById('file-preview');
 
   const MAX_FILES = 5;
+  const MAX_VOICE_SECONDS = 300;
 
   let selectedFiles = [];
   let editingId = null;
@@ -79,6 +80,15 @@
       const atts = document.createElement('div');
       atts.className = 'attachments';
       msg.attachments.forEach((a) => {
+        if (a.is_audio) {
+          const audio = document.createElement('audio');
+          audio.className = 'attachment-audio';
+          audio.src = a.url;
+          audio.controls = true;
+          audio.preload = 'metadata';
+          atts.appendChild(audio);
+          return;
+        }
         const link = document.createElement('a');
         link.href = a.url;
         link.target = '_blank';
@@ -402,6 +412,179 @@
     input.style.height = 'auto';
     input.style.height = Math.min(input.scrollHeight, 160) + 'px';
   });
+
+  // ---------- Голосовые сообщения ----------
+  const micBtn = document.getElementById('mic-btn');
+  const recordStatus = document.getElementById('record-status');
+
+  let mediaRecorder = null;
+  let recordStream = null;
+  let recordChunks = [];
+  let recordTimer = null;
+  let recordSeconds = 0;
+  let recordStarting = false;
+
+  const VOICE_MIME_CANDIDATES = [
+    'audio/webm;codecs=opus',
+    'audio/webm',
+    'audio/ogg;codecs=opus',
+    'audio/mp4',
+  ];
+
+  function pickVoiceMime() {
+    if (!window.MediaRecorder || !MediaRecorder.isTypeSupported) return '';
+    return VOICE_MIME_CANDIDATES.find((mime) => MediaRecorder.isTypeSupported(mime)) || '';
+  }
+
+  function voiceExtension(mime) {
+    if (!mime) return 'webm';
+    if (mime.includes('ogg')) return 'ogg';
+    if (mime.includes('mp4')) return 'm4a';
+    return 'webm';
+  }
+
+  function voiceFileName(mime) {
+    const now = new Date();
+    const pad = (n) => String(n).padStart(2, '0');
+    const stamp = now.getFullYear() + pad(now.getMonth() + 1) + pad(now.getDate())
+      + '-' + pad(now.getHours()) + pad(now.getMinutes()) + pad(now.getSeconds());
+    return 'voice-' + stamp + '.' + voiceExtension(mime);
+  }
+
+  function renderRecordStatus() {
+    if (!recordStatus) return;
+    if (recordSeconds <= 0) {
+      recordStatus.hidden = true;
+      recordStatus.textContent = '';
+      return;
+    }
+    const minutes = Math.floor(recordSeconds / 60);
+    const seconds = recordSeconds % 60;
+    recordStatus.hidden = false;
+    recordStatus.textContent = '● ' + minutes + ':' + String(seconds).padStart(2, '0');
+  }
+
+  function stopRecordingTracks() {
+    if (recordStream) {
+      recordStream.getTracks().forEach((track) => track.stop());
+      recordStream = null;
+    }
+  }
+
+  function resetRecorderUi() {
+    if (recordTimer) {
+      clearInterval(recordTimer);
+      recordTimer = null;
+    }
+    recordSeconds = 0;
+    renderRecordStatus();
+    if (micBtn) {
+      micBtn.classList.remove('recording');
+      micBtn.textContent = '🎤';
+      micBtn.title = 'Записать голосовое сообщение';
+    }
+  }
+
+  async function sendVoiceMessage(blob, mime) {
+    const file = new File([blob], voiceFileName(mime), { type: mime || 'audio/webm' });
+    const data = new FormData();
+    data.append('text', '');
+    data.append('files', file);
+    try {
+      const response = await fetch(sendUrl, {
+        method: 'POST',
+        headers: { 'X-CSRFToken': csrfToken },
+        body: data,
+      });
+      if (response.ok) {
+        const message = await response.json();
+        appendOne(message);
+        scrollToBottom();
+      } else {
+        const err = await response.json().catch(() => ({}));
+        notifyError(err.error || 'Не удалось отправить голосовое сообщение');
+      }
+    } catch (error) {
+      notifyError('Не удалось отправить голосовое сообщение');
+    }
+  }
+
+  async function startRecording() {
+    if (recordStarting || mediaRecorder) return;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) {
+      notifyError('Запись не поддерживается этим браузером');
+      return;
+    }
+    recordStarting = true;
+    try {
+      recordStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch (error) {
+      recordStarting = false;
+      notifyError('Нет доступа к микрофону');
+      return;
+    }
+    recordStarting = false;
+
+    const mimeType = pickVoiceMime();
+    try {
+      mediaRecorder = new MediaRecorder(recordStream, mimeType ? { mimeType } : undefined);
+    } catch (error) {
+      stopRecordingTracks();
+      notifyError('Не удалось начать запись');
+      return;
+    }
+
+    recordChunks = [];
+    mediaRecorder.addEventListener('dataavailable', (event) => {
+      if (event.data && event.data.size) recordChunks.push(event.data);
+    });
+    mediaRecorder.addEventListener('stop', () => {
+      const mime = (mediaRecorder && mediaRecorder.mimeType) || mimeType || 'audio/webm';
+      const blob = new Blob(recordChunks, { type: mime });
+      mediaRecorder = null;
+      recordChunks = [];
+      stopRecordingTracks();
+      resetRecorderUi();
+      if (blob.size < 1024) {
+        notifyError('Запись слишком короткая');
+        return;
+      }
+      sendVoiceMessage(blob, mime);
+    });
+
+    recordSeconds = 0;
+    renderRecordStatus();
+    if (micBtn) {
+      micBtn.classList.add('recording');
+      micBtn.textContent = '⏹';
+      micBtn.title = 'Остановить запись';
+    }
+    mediaRecorder.start();
+    recordTimer = setInterval(() => {
+      recordSeconds += 1;
+      renderRecordStatus();
+      if (recordSeconds >= MAX_VOICE_SECONDS) stopRecording();
+    }, 1000);
+  }
+
+  function stopRecording() {
+    if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+      mediaRecorder.stop();
+    } else {
+      stopRecordingTracks();
+      resetRecorderUi();
+    }
+  }
+
+  if (micBtn) {
+    micBtn.addEventListener('click', () => {
+      if (mediaRecorder) {
+        stopRecording();
+      } else {
+        startRecording();
+      }
+    });
+  }
 
   async function poll() {
     try {

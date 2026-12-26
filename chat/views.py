@@ -52,6 +52,7 @@ def _serialize(message):
             'url': a.file.url,
             'name': os.path.basename(a.file.name),
             'is_image': a.is_image,
+            'is_audio': a.is_audio,
         }
         for a in message.attachments.all()
     ]
