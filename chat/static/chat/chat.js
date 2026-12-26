@@ -390,6 +390,7 @@
       URL.revokeObjectURL(pendingVoice.url);
     }
     pendingVoice = null;
+    renderFiles();
   }
 
   function setPendingVoice(blob, mime) {
