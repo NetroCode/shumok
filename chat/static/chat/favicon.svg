@@ -1,43 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
   <title id="title">Shumok — messenger logo</title>
-  <desc id="desc">Chat bubble icon with a sound wave</desc>
+  <desc id="desc">Letter Sh (Ш) centered on a rounded square</desc>
 
   <defs>
     <linearGradient id="bg" x1="32" y1="24" x2="480" y2="500" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="#6D5EF9"/>
       <stop offset="1" stop-color="#32C5FF"/>
     </linearGradient>
-
-    <linearGradient id="wave" x1="176" y1="176" x2="336" y2="304" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#6D5EF9"/>
-      <stop offset="1" stop-color="#19B8E8"/>
-    </linearGradient>
-
-    <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%">
-      <feDropShadow dx="0" dy="14" stdDeviation="18" flood-color="#2B1B78" flood-opacity="0.28"/>
-    </filter>
   </defs>
 
   <rect width="512" height="512" rx="120" fill="url(#bg)"/>
 
-  <g transform="translate(-76.8 -82) scale(1.3)">
-    <path
-      d="M256 96c-91.6 0-166 62.4-166 139.4 0 44.1 24.5 83.4 62.8 109.1L136 424l89.7-38.1c9.8 1.7 19.9 2.6 30.3 2.6 91.6 0 166-62.4 166-139.4S347.6 96 256 96Z"
-      fill="#FFFFFF"
-      filter="url(#shadow)"
-    />
-
-    <g fill="url(#wave)">
-      <rect x="172" y="214" width="20" height="52" rx="10"/>
-      <rect x="208" y="190" width="20" height="100" rx="10"/>
-      <rect x="244" y="166" width="20" height="148" rx="10"/>
-      <rect x="280" y="190" width="20" height="100" rx="10"/>
-      <rect x="316" y="214" width="20" height="52" rx="10"/>
-    </g>
-
-    <circle cx="172" cy="164" r="8" fill="#FFFFFF" opacity="0.85"/>
-    <circle cx="208" cy="148" r="5" fill="#FFFFFF" opacity="0.65"/>
-    <circle cx="316" cy="164" r="8" fill="#FFFFFF" opacity="0.85"/>
-    <circle cx="348" cy="148" r="5" fill="#FFFFFF" opacity="0.65"/>
-  </g>
+  <path
+    d="M100 106 H172 V342 H220 V106 H292 V342 H340 V106 H412 V406 H100 Z"
+    fill="#FFFFFF"
+  />
 </svg>
