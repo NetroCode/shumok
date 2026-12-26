@@ -545,6 +545,13 @@ textarea:focus { border-color: var(--accent); }
   padding: 0;
 }
 .file-chip button:hover { color: var(--danger); }
+.voice-chip {
+  max-width: 100%;
+  flex-wrap: wrap;
+  border-radius: 12px;
+  padding: 6px 10px;
+}
+.voice-chip .attachment-audio { width: 220px; }
 
 .attach-btn { padding: 0 12px; font-size: 1.05rem; }
 

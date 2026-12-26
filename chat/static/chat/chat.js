@@ -20,6 +20,7 @@
 
   let selectedFiles = [];
   let editingId = null;
+  let pendingVoice = null; // { blob, mime, url } — запись до отправки
 
   const urlFor = (pattern, id) => pattern.replace('/0/', '/' + id + '/');
 
@@ -320,11 +321,45 @@
 
   function renderFiles() {
     filePreview.innerHTML = '';
-    if (!selectedFiles.length) {
+    if (!selectedFiles.length && !pendingVoice) {
       filePreview.hidden = true;
       return;
     }
     filePreview.hidden = false;
+
+    if (pendingVoice) {
+      const chip = document.createElement('div');
+      chip.className = 'file-chip voice-chip';
+      const label = document.createElement('span');
+      label.textContent = '🎤 Голосовое';
+      const audio = document.createElement('audio');
+      audio.className = 'attachment-audio';
+      audio.controls = true;
+      audio.preload = 'metadata';
+      audio.src = pendingVoice.url;
+      const redo = document.createElement('button');
+      redo.type = 'button';
+      redo.textContent = '↻';
+      redo.title = 'Перезаписать';
+      redo.addEventListener('click', () => {
+        clearVoice();
+        startRecording();
+      });
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.textContent = '✕';
+      remove.title = 'Удалить запись';
+      remove.addEventListener('click', () => {
+        clearVoice();
+        renderFiles();
+      });
+      chip.appendChild(label);
+      chip.appendChild(audio);
+      chip.appendChild(redo);
+      chip.appendChild(remove);
+      filePreview.appendChild(chip);
+    }
+
     selectedFiles.forEach((file, index) => {
       const chip = document.createElement('div');
       chip.className = 'file-chip';
@@ -350,6 +385,26 @@
     renderFiles();
   }
 
+  function clearVoice() {
+    if (pendingVoice && pendingVoice.url) {
+      URL.revokeObjectURL(pendingVoice.url);
+    }
+    pendingVoice = null;
+  }
+
+  function setPendingVoice(blob, mime) {
+    clearVoice();
+    pendingVoice = { blob: blob, mime: mime, url: URL.createObjectURL(blob) };
+    renderFiles();
+  }
+
+  function voiceToFile() {
+    if (!pendingVoice) return null;
+    return new File([pendingVoice.blob], voiceFileName(pendingVoice.mime), {
+      type: pendingVoice.mime || 'audio/webm',
+    });
+  }
+
   attachBtn.addEventListener('click', () => fileInput.click());
 
   fileInput.addEventListener('change', () => {
@@ -366,16 +421,24 @@
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     const text = input.value.trim();
-    if (!text && selectedFiles.length === 0) return;
+    const voiceFile = voiceToFile();
+    if (!text && selectedFiles.length === 0 && !voiceFile) return;
 
     const files = selectedFiles.slice();
+    if (files.length + (voiceFile ? 1 : 0) > MAX_FILES) {
+      notifyError('Можно прикрепить не более ' + MAX_FILES + ' файлов');
+      return;
+    }
+
     const data = new FormData();
     data.append('text', text);
     files.forEach((f) => data.append('files', f));
+    if (voiceFile) data.append('files', voiceFile);
 
     input.value = '';
     resetInputHeight();
     clearFiles();
+    clearVoice();
 
     try {
       const response = await fetch(sendUrl, {
@@ -392,11 +455,17 @@
         notifyError(err.error || 'Не удалось отправить сообщение');
         input.value = text;
         selectedFiles = files;
+        if (voiceFile) {
+          setPendingVoice(voiceFile, voiceFile.type);
+        }
         renderFiles();
       }
     } catch (error) {
       input.value = text;
       selectedFiles = files;
+      if (voiceFile) {
+        setPendingVoice(voiceFile, voiceFile.type);
+      }
       renderFiles();
     }
   });
@@ -485,30 +554,6 @@
     }
   }
 
-  async function sendVoiceMessage(blob, mime) {
-    const file = new File([blob], voiceFileName(mime), { type: mime || 'audio/webm' });
-    const data = new FormData();
-    data.append('text', '');
-    data.append('files', file);
-    try {
-      const response = await fetch(sendUrl, {
-        method: 'POST',
-        headers: { 'X-CSRFToken': csrfToken },
-        body: data,
-      });
-      if (response.ok) {
-        const message = await response.json();
-        appendOne(message);
-        scrollToBottom();
-      } else {
-        const err = await response.json().catch(() => ({}));
-        notifyError(err.error || 'Не удалось отправить голосовое сообщение');
-      }
-    } catch (error) {
-      notifyError('Не удалось отправить голосовое сообщение');
-    }
-  }
-
   async function startRecording() {
     if (recordStarting || mediaRecorder) return;
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) {
@@ -549,7 +594,9 @@
         notifyError('Запись слишком короткая');
         return;
       }
-      sendVoiceMessage(blob, mime);
+      // Запись остаётся в превью: можно прослушать, перезаписать, удалить
+      // и отправить вместе с текстом.
+      setPendingVoice(blob, mime);
     });
 
     recordSeconds = 0;
