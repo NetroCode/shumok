@@ -9,6 +9,7 @@ IMAGE_EXTENSIONS = {'.png', '.jpg', '.jpeg', '.gif', '.webp', '.bmp'}
 AUDIO_EXTENSIONS = {
     '.webm', '.ogg', '.oga', '.mp3', '.m4a', '.wav', '.aac', '.flac', '.opus',
 }
+VIDEO_EXTENSIONS = {'.mp4', '.webm', '.mov', '.m4v', '.ogv', '.3gp', '.mkv', '.avi'}
 
 
 class Profile(models.Model):
@@ -114,8 +115,20 @@ class Attachment(models.Model):
         return self.extension in IMAGE_EXTENSIONS
 
     @property
+    def is_voice(self):
+        # Голосовые, записанные в чате, сохраняются как voice-*.webm.
+        return os.path.basename(self.file.name).startswith('voice-')
+
+    @property
     def is_audio(self):
+        # .webm бывает и аудио, и видео — голосовые узнаём по имени файла.
+        if self.extension == '.webm':
+            return self.is_voice
         return self.extension in AUDIO_EXTENSIONS
+
+    @property
+    def is_video(self):
+        return self.extension in VIDEO_EXTENSIONS and not self.is_audio
 
     def __str__(self):
         return os.path.basename(self.file.name)

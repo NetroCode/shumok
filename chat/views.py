@@ -12,7 +12,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from .forms import AvatarForm, RegisterForm
-from .models import Attachment, Chat, Message, Profile
+from .models import Attachment, Chat, Message, Profile, VIDEO_EXTENSIONS
 from .utils import check_upload_mime, get_client_ip
 
 BLOCKED_EXTENSIONS = {
@@ -53,6 +53,7 @@ def _serialize(message):
             'name': os.path.basename(a.file.name),
             'is_image': a.is_image,
             'is_audio': a.is_audio,
+            'is_video': a.is_video,
         }
         for a in message.attachments.all()
     ]
@@ -206,6 +207,15 @@ def send_message(request, pk):
             limit_mb = settings.MAX_ATTACHMENT_SIZE // (1024 * 1024)
             return JsonResponse(
                 {'error': f'Файл «{upload.name}» больше {limit_mb} МБ'}, status=400
+            )
+        # Для видео лимит выше — с телефона файлы крупнее.
+        if (
+            os.path.splitext(upload.name)[1].lower() in VIDEO_EXTENSIONS
+            and upload.size > settings.MAX_VIDEO_SIZE
+        ):
+            limit_mb = settings.MAX_VIDEO_SIZE // (1024 * 1024)
+            return JsonResponse(
+                {'error': f'Видео «{upload.name}» больше {limit_mb} МБ'}, status=400
             )
 
     message = Message.objects.create(chat=chat, author=request.user, text=text)

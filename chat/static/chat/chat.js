@@ -13,6 +13,8 @@
   const input = document.getElementById('message-input');
   const fileInput = document.getElementById('file-input');
   const attachBtn = document.getElementById('attach-btn');
+  const galleryBtn = document.getElementById('gallery-btn');
+  const galleryInput = document.getElementById('gallery-input');
   const filePreview = document.getElementById('file-preview');
 
   const MAX_FILES = 5;
@@ -81,6 +83,15 @@
       const atts = document.createElement('div');
       atts.className = 'attachments';
       msg.attachments.forEach((a) => {
+        if (a.is_video) {
+          const video = document.createElement('video');
+          video.className = 'attachment-video';
+          video.src = a.url;
+          video.controls = true;
+          video.preload = 'metadata';
+          atts.appendChild(video);
+          return;
+        }
         if (a.is_audio) {
           const audio = document.createElement('audio');
           audio.className = 'attachment-audio';
@@ -96,6 +107,8 @@
         link.rel = 'noopener';
         if (a.is_image) {
           link.className = 'attachment-img-link';
+          link.dataset.lightbox = 'image';
+          link.dataset.preview = a.url;
           const img = document.createElement('img');
           img.className = 'attachment-img';
           img.src = a.url;

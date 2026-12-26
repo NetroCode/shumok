@@ -234,11 +234,8 @@ MAX_ACCOUNTS_PER_IP = int(os.environ.get('DJANGO_MAX_ACCOUNTS_PER_IP', '7'))
 # Upload limits
 MAX_AVATAR_SIZE = 5 * 1024 * 1024          # 5 МБ
 MAX_ATTACHMENT_SIZE = 10 * 1024 * 1024     # 10 МБ
+MAX_VIDEO_SIZE = 25 * 1024 * 1024          # 25 МБ
 MAX_ATTACHMENTS_PER_MESSAGE = 5
-
-
-# Email
-# https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
 
 if DEBUG:
     MAILERS = {

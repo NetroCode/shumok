@@ -143,10 +143,12 @@
           {% if atts %}
           <div class="attachments">
             {% for a in atts %}
-              {% if a.is_audio %}
+              {% if a.is_video %}
+              <video class="attachment-video" src="{{ a.file.url }}" controls preload="metadata"></video>
+              {% elif a.is_audio %}
               <audio class="attachment-audio" src="{{ a.file.url }}" controls preload="metadata"></audio>
               {% elif a.is_image %}
-              <a class="attachment-img-link" href="{{ a.file.url }}" target="_blank" rel="noopener">
+              <a class="attachment-img-link" href="{{ a.file.url }}" data-lightbox="image" data-preview="{{ a.file.url }}">
                 <img class="attachment-img" src="{{ a.file.url }}" alt="{{ a }}">
               </a>
               {% else %}
@@ -176,6 +178,8 @@
     {% csrf_token %}
     <input type="file" id="file-input" multiple hidden>
     <button type="button" id="attach-btn" class="btn attach-btn" title="Прикрепить файл">📎</button>
+    <button type="button" id="gallery-btn" class="btn attach-btn" title="Фото и видео">📷</button>
+    <input type="file" id="gallery-input" accept="image/*,video/*" multiple hidden>
     <button type="button" id="mic-btn" class="btn mic-btn" title="Записать голосовое сообщение">🎤</button>
     <span id="record-status" class="record-status" hidden></span>
     <textarea id="message-input" rows="1" placeholder="Напишите сообщение..." maxlength="4000"></textarea>
