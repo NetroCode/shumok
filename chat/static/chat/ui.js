@@ -15,7 +15,8 @@
       // localStorage недоступен — тема просто не запомнится.
     }
     document.querySelectorAll('.theme-toggle').forEach((btn) => {
-      btn.textContent = theme === 'light' ? '☀️' : '🌙';
+      // Иконка показывает тему, на которую переключимся.
+      btn.textContent = theme === 'light' ? '🌙' : '☀️';
       btn.title = theme === 'light' ? 'Включить тёмную тему' : 'Включить светлую тему';
     });
   }

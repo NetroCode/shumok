@@ -6,6 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Шумок{% endblock %}</title>
   <link rel="icon" type="image/svg+xml" href="{% static 'chat/favicon.svg' %}">
+  <link rel="apple-touch-icon" href="{% static 'chat/apple-touch-icon.png' %}">
   <script>
     (function () {
       try {
@@ -23,7 +24,7 @@
     <div class="topbar-left">
       <a class="brand" href="{% url 'chat_list' %}">Шумок</a>
       <a class="topbar-link" href="{% url 'about' %}">О нас</a>
-      <button type="button" class="theme-toggle" title="Сменить тему">🌙</button>
+      <button type="button" class="theme-toggle" title="Сменить тему">☀️</button>
     </div>
     {% if user.is_authenticated %}
     <div class="topbar-user">
