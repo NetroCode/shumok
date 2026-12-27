@@ -755,6 +755,20 @@ textarea:focus { border-color: var(--accent); }
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* Ошибки — шире и с переносом текста */
+.toast-error {
+  max-width: 480px;
+  min-width: 320px;
+  border-left-color: var(--danger);
+}
+.toast-error .toast-title { color: var(--danger); }
+.toast-error .toast-text {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  line-height: 1.4;
+}
 @keyframes toast-in {
   from { transform: translateY(8px); opacity: 0; }
   to { transform: none; opacity: 1; }
@@ -763,4 +777,5 @@ textarea:focus { border-color: var(--accent); }
 @media (max-width: 760px) {
   .message { max-width: 90%; }
   .toasts { left: 12px; right: 12px; max-width: none; }
+  .toast-error { min-width: 0; }
 }

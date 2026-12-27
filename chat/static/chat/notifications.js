@@ -32,7 +32,30 @@
     toastsEl.appendChild(toast);
     setTimeout(() => toast.remove(), 6000);
   }
+
+  // Ошибки показываются шире и живут дольше, чтобы текст успевали прочитать.
+  function showError(text) {
+    if (!toastsEl) {
+      window.alert(text);
+      return;
+    }
+    const toast = document.createElement('div');
+    toast.className = 'toast toast-error';
+    const titleEl = document.createElement('div');
+    titleEl.className = 'toast-title';
+    titleEl.textContent = 'Ошибка';
+    const textEl = document.createElement('div');
+    textEl.className = 'toast-text';
+    textEl.textContent = text;
+    toast.appendChild(titleEl);
+    toast.appendChild(textEl);
+    toast.addEventListener('click', () => toast.remove());
+    toastsEl.appendChild(toast);
+    setTimeout(() => toast.remove(), 10000);
+  }
+
   window.showToast = showToast;
+  window.showError = showError;
 
   function setBadge(total) {
     if (total > 0) {

@@ -35,7 +35,9 @@
   }
 
   function notifyError(message) {
-    if (window.showToast) {
+    if (window.showError) {
+      window.showError(message);
+    } else if (window.showToast) {
       window.showToast('Ошибка', message);
     } else {
       window.alert(message);
