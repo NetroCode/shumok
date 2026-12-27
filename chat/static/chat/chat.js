@@ -89,6 +89,7 @@
           video.src = a.url;
           video.controls = true;
           video.preload = 'metadata';
+          video.dataset.name = a.name;
           atts.appendChild(video);
           return;
         }
@@ -328,6 +329,76 @@
     if (btn.dataset.action === 'delete') deleteMessage(wrap, id);
   });
 
+  // ---------- Просмотр изображений и видео (без скачивания) ----------
+  const lightbox = document.createElement('div');
+  lightbox.className = 'lightbox-overlay';
+  lightbox.hidden = true;
+  const lightboxMedia = document.createElement('div');
+  lightboxMedia.className = 'lightbox-media';
+  const lightboxActions = document.createElement('div');
+  lightboxActions.className = 'lightbox-actions';
+  const lightboxDownload = document.createElement('a');
+  lightboxDownload.className = 'btn btn-small';
+  lightboxDownload.textContent = 'Скачать';
+  const lightboxClose = document.createElement('button');
+  lightboxClose.type = 'button';
+  lightboxClose.className = 'btn btn-small';
+  lightboxClose.textContent = 'Закрыть';
+  lightboxActions.appendChild(lightboxDownload);
+  lightboxActions.appendChild(lightboxClose);
+  lightbox.appendChild(lightboxMedia);
+  lightbox.appendChild(lightboxActions);
+  document.body.appendChild(lightbox);
+
+  function closeLightbox() {
+    if (lightbox.hidden) return;
+    lightbox.hidden = true;
+    lightboxMedia.innerHTML = '';
+    document.body.style.overflow = '';
+  }
+
+  function openLightbox(url, name, isVideo) {
+    lightboxMedia.innerHTML = '';
+    let media;
+    if (isVideo) {
+      media = document.createElement('video');
+      media.src = url;
+      media.controls = true;
+      media.autoplay = true;
+      media.playsInline = true;
+    } else {
+      media = document.createElement('img');
+      media.src = url;
+      media.alt = name || '';
+    }
+    lightboxMedia.appendChild(media);
+    lightboxDownload.href = url;
+    lightboxDownload.download = name || '';
+    lightbox.hidden = false;
+    document.body.style.overflow = 'hidden';
+  }
+
+  document.addEventListener('click', (event) => {
+    const link = event.target.closest('a[data-lightbox]');
+    if (link) {
+      event.preventDefault();
+      openLightbox(link.dataset.preview || link.href, link.title || link.textContent, false);
+      return;
+    }
+    const video = event.target.closest('.attachment-video');
+    if (video && event.target !== video) {
+      openLightbox(video.src, video.getAttribute('data-name') || '', true);
+    }
+  });
+
+  lightbox.addEventListener('click', (event) => {
+    if (event.target === lightbox) closeLightbox();
+  });
+  lightboxClose.addEventListener('click', closeLightbox);
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') closeLightbox();
+  });
+
   function resetInputHeight() {
     input.style.height = 'auto';
   }
@@ -421,16 +492,28 @@
 
   attachBtn.addEventListener('click', () => fileInput.click());
 
-  fileInput.addEventListener('change', () => {
-    const incoming = Array.from(fileInput.files || []);
+  // Галерея: на телефоне открывает выбор фото/видео из галереи,
+  // на ПК — обычный выбор файлов с фильтром по изображениям и видео.
+  if (galleryBtn) {
+    galleryBtn.addEventListener('click', () => galleryInput.click());
+  }
+
+  function addSelectedFiles(inputEl) {
+    const incoming = Array.from(inputEl.files || []);
     const combined = selectedFiles.concat(incoming);
     if (combined.length > MAX_FILES) {
       notifyError('Можно прикрепить не более ' + MAX_FILES + ' файлов');
     }
     selectedFiles = combined.slice(0, MAX_FILES);
-    fileInput.value = '';
+    inputEl.value = '';
     renderFiles();
-  });
+  }
+
+  fileInput.addEventListener('change', () => addSelectedFiles(fileInput));
+
+  if (galleryInput) {
+    galleryInput.addEventListener('change', () => addSelectedFiles(galleryInput));
+  }
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
