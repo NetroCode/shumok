@@ -42,6 +42,14 @@
     }
   }
 
+  function buildBrokenAttachment(a) {
+    const chip = document.createElement('span');
+    chip.className = 'attachment-file attachment-broken';
+    chip.textContent = '⚠ Файл повреждён: ' + a.name;
+    chip.title = 'Не удалось открыть файл — он повреждён или недоступен';
+    return chip;
+  }
+
   function buildMessage(msg) {
     const own = msg.author_id === userId;
     const wrap = document.createElement('div');
@@ -90,6 +98,9 @@
           video.controls = true;
           video.preload = 'metadata';
           video.dataset.name = a.name;
+          video.addEventListener('error', () => {
+            video.replaceWith(buildBrokenAttachment(a));
+          });
           atts.appendChild(video);
           return;
         }
@@ -99,6 +110,9 @@
           audio.src = a.url;
           audio.controls = true;
           audio.preload = 'metadata';
+          audio.addEventListener('error', () => {
+            audio.replaceWith(buildBrokenAttachment(a));
+          });
           atts.appendChild(audio);
           return;
         }
@@ -114,6 +128,9 @@
           img.className = 'attachment-img';
           img.src = a.url;
           img.alt = a.name;
+          img.addEventListener('error', () => {
+            link.replaceWith(buildBrokenAttachment(a));
+          });
           link.appendChild(img);
         } else {
           link.className = 'attachment-file';

@@ -149,7 +149,7 @@
               <audio class="attachment-audio" src="{{ a.file.url }}" controls preload="metadata"></audio>
               {% elif a.is_image %}
               <a class="attachment-img-link" href="{{ a.file.url }}" data-lightbox="image" data-preview="{{ a.file.url }}">
-                <img class="attachment-img" src="{{ a.file.url }}" alt="{{ a }}">
+                <img class="attachment-img" src="{{ a.file.url }}" alt="{{ a }}" onerror="this.closest('.attachment-img-link').outerHTML='<span class=&quot;attachment-file attachment-broken&quot;>⚠ Файл повреждён: {{ a|escapejs }}</span>'">
               </a>
               {% else %}
               <a class="attachment-file" href="{{ a.file.url }}" target="_blank" rel="noopener">📎 {{ a }}</a>

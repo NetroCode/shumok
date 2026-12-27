@@ -220,7 +220,18 @@ def send_message(request, pk):
 
     message = Message.objects.create(chat=chat, author=request.user, text=text)
     for upload in files:
-        Attachment.objects.create(message=message, file=upload)
+        attachment = Attachment(message=message, file=upload)
+        try:
+            attachment.validate()
+        except Exception:
+            # Не сохраняем битый файл — иначе в чате останется пустое место.
+            attachment.file.delete(save=False)
+            message.delete()
+            return JsonResponse(
+                {'error': f'Файл «{upload.name}» повреждён и не может быть отправлен'},
+                status=400,
+            )
+        attachment.save()
     # Новое сообщение возвращает чат в список у тех, кто его скрыл.
     chat.hidden_by.clear()
 

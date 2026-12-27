@@ -1,6 +1,7 @@
 import os
 
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models.signals import post_save
 from django.dispatch import receiver
@@ -129,6 +130,21 @@ class Attachment(models.Model):
     @property
     def is_video(self):
         return self.extension in VIDEO_EXTENSIONS and not self.is_audio
+
+    def validate(self):
+        """Проверяет, что изображение действительно открывается.
+
+        Битые файлы браузер показывает пустым местом, поэтому отклоняем их.
+        """
+        if not self.is_image or not self.file:
+            return
+        try:
+            from PIL import Image
+
+            with Image.open(self.file) as image:
+                image.verify()
+        except Exception:
+            raise ValidationError('Файл повреждён')
 
     def __str__(self):
         return os.path.basename(self.file.name)

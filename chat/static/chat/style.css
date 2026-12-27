@@ -480,6 +480,11 @@ textarea:focus { border-color: var(--accent); }
   white-space: nowrap;
 }
 .attachment-file:hover { text-decoration: none; background: var(--attachment-bg-hover); }
+.attachment-broken {
+  color: var(--danger);
+  border: 1px dashed var(--danger);
+  cursor: default;
+}
 
 .message-actions {
   display: flex;
