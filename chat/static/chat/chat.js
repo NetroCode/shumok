@@ -112,9 +112,9 @@
           audio.src = a.url;
           audio.controls = true;
           audio.preload = 'metadata';
-          audio.addEventListener('error', () => {
-            audio.replaceWith(buildBrokenAttachment(a));
-          });
+          // Не помечаем аудио как «повреждённое» по event 'error':
+          // мобильные браузеры часто не могут воспроизвести webm/opus,
+          // хотя файл цел. Оставляем плеер и скачивание по ссылке.
           atts.appendChild(audio);
           return;
         }
