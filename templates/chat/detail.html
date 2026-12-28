@@ -145,6 +145,7 @@
             {% for a in atts %}
               {% if a.is_video %}
               <video class="attachment-video" src="{{ a.file.url }}" data-name="{{ a }}" controls preload="metadata"></video>
+              {# Видео не помечаем как повреждённое: браузер может не уметь воспроизвести кодек. #}
               {% elif a.is_audio %}
               <audio class="attachment-audio" src="{{ a.file.url }}" controls preload="metadata"></audio>
               {% elif a.is_image %}

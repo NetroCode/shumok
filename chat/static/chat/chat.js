@@ -100,9 +100,8 @@
           video.controls = true;
           video.preload = 'metadata';
           video.dataset.name = a.name;
-          video.addEventListener('error', () => {
-            video.replaceWith(buildBrokenAttachment(a));
-          });
+          // Видео не помечаем как повреждённое: браузер может не уметь
+          // воспроизвести кодек, хотя файл цел.
           atts.appendChild(video);
           return;
         }
