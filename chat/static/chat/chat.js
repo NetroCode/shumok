@@ -608,11 +608,13 @@
   let recordSeconds = 0;
   let recordStarting = false;
 
+  // Порядок важен: сначала форматы, которые умеют и Chrome, и Safari.
+  // Safari на iPhone не воспроизводит webm/opus, поэтому m4a (AAC) идёт раньше.
   const VOICE_MIME_CANDIDATES = [
+    'audio/mp4',
     'audio/webm;codecs=opus',
     'audio/webm',
     'audio/ogg;codecs=opus',
-    'audio/mp4',
   ];
 
   function pickVoiceMime() {
