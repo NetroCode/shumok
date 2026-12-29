@@ -13,7 +13,7 @@ from django.views.decorators.http import require_POST
 
 from .forms import AvatarForm, RegisterForm
 from .models import Attachment, Chat, Message, Profile, VIDEO_EXTENSIONS
-from .utils import check_upload_mime, get_client_ip
+from .utils import check_upload_mime, convert_voice_to_m4a, get_client_ip
 
 BLOCKED_EXTENSIONS = {
     '.exe', '.bat', '.cmd', '.com', '.msi', '.scr', '.ps1', '.sh',
@@ -231,6 +231,12 @@ def send_message(request, pk):
                 {'error': f'Файл «{upload.name}» повреждён и не может быть отправлен'},
                 status=400,
             )
+        # Голосовые конвертируем в m4a (AAC), чтобы играли на всех устройствах.
+        if attachment.is_audio:
+            converted = convert_voice_to_m4a(upload)
+            if converted is not None:
+                attachment.file.delete(save=False)
+                attachment.file = converted
         attachment.save()
     # Новое сообщение возвращает чат в список у тех, кто его скрыл.
     chat.hidden_by.clear()

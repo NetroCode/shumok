@@ -65,6 +65,49 @@ def sniff_mime(head):
     return None
 
 
+def convert_voice_to_m4a(upload):
+    """Конвертирует голосовое (webm/opus и т.п.) в m4a (AAC) через ffmpeg.
+
+    Возвращает новый файл или None, если ffmpeg недоступен или конвертация
+    не удалась (в этом случае исходный файл сохраняется как есть).
+    """
+    import os
+    import shutil
+    import subprocess
+    import tempfile
+
+    ffmpeg = shutil.which('ffmpeg')
+    if not ffmpeg:
+        return None
+
+    src_path = upload.temporary_file_path() if hasattr(upload, 'temporary_file_path') else upload.path
+    if not src_path or not os.path.exists(src_path):
+        return None
+
+    out_dir = tempfile.mkdtemp()
+    out_path = os.path.join(out_dir, 'voice.m4a')
+    try:
+        result = subprocess.run(
+            [ffmpeg, '-y', '-i', src_path, '-c:a', 'aac', '-b:a', '96k', out_path],
+            capture_output=True,
+            timeout=60,
+        )
+        if result.returncode != 0 or not os.path.exists(out_path):
+            return None
+        with open(out_path, 'rb') as f:
+            data = f.read()
+    except Exception:
+        return None
+    finally:
+        shutil.rmtree(out_dir, ignore_errors=True)
+
+    from django.core.files.base import ContentFile
+
+    base = os.path.basename(upload.name)
+    stem = os.path.splitext(base)[0]
+    return ContentFile(data, name=stem + '.m4a')
+
+
 def check_upload_mime(upload):
     """Проверяет MIME-тип файла: заявленный, по расширению и по содержимому.
 
