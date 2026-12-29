@@ -65,6 +65,21 @@ def sniff_mime(head):
     return None
 
 
+def _find_ffmpeg():
+    """Путь к ffmpeg: системный бинарник или встроенный (imageio-ffmpeg)."""
+    import shutil
+
+    path = shutil.which('ffmpeg')
+    if path:
+        return path
+    try:
+        import imageio_ffmpeg
+
+        return imageio_ffmpeg.get_ffmpeg_exe()
+    except Exception:
+        return None
+
+
 def convert_voice_to_m4a(upload):
     """Конвертирует голосовое (webm/opus и т.п.) в m4a (AAC) через ffmpeg.
 
@@ -76,13 +91,24 @@ def convert_voice_to_m4a(upload):
     import subprocess
     import tempfile
 
-    ffmpeg = shutil.which('ffmpeg')
+    ffmpeg = _find_ffmpeg()
     if not ffmpeg:
         return None
 
-    src_path = upload.temporary_file_path() if hasattr(upload, 'temporary_file_path') else upload.path
-    if not src_path or not os.path.exists(src_path):
-        return None
+    src_path = None
+    temp_src_dir = None
+    if hasattr(upload, 'temporary_file_path'):
+        try:
+            src_path = upload.temporary_file_path()
+        except NotImplementedError:
+            src_path = None
+    if not src_path:
+        # InMemoryUploadedFile: пишем содержимое во временный файл.
+        temp_src_dir = tempfile.mkdtemp()
+        src_path = os.path.join(temp_src_dir, os.path.basename(upload.name) or 'voice')
+        with open(src_path, 'wb') as f:
+            for chunk in upload.chunks():
+                f.write(chunk)
 
     out_dir = tempfile.mkdtemp()
     out_path = os.path.join(out_dir, 'voice.m4a')
@@ -100,6 +126,8 @@ def convert_voice_to_m4a(upload):
         return None
     finally:
         shutil.rmtree(out_dir, ignore_errors=True)
+        if temp_src_dir:
+            shutil.rmtree(temp_src_dir, ignore_errors=True)
 
     from django.core.files.base import ContentFile
 
