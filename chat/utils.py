@@ -113,8 +113,15 @@ def convert_voice_to_m4a(upload):
     out_dir = tempfile.mkdtemp()
     out_path = os.path.join(out_dir, 'voice.m4a')
     try:
+        # -movflags +faststart: метаданные MP4 в начале файла — иначе
+        # Safari (iPhone) не может воспроизводить по ссылке и показывает «Ошибка».
         result = subprocess.run(
-            [ffmpeg, '-y', '-i', src_path, '-c:a', 'aac', '-b:a', '96k', out_path],
+            [
+                ffmpeg, '-y', '-i', src_path,
+                '-c:a', 'aac', '-b:a', '96k',
+                '-movflags', '+faststart',
+                out_path,
+            ],
             capture_output=True,
             timeout=60,
         )
